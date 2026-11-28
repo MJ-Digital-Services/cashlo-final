@@ -178,6 +178,12 @@ export default async function BlogDetailPage({
           <h1 className="mt-4 max-w-3xl text-3xl font-bold tracking-tight text-ink sm:text-4xl">
             {blog.title}
           </h1>
+          {/* Blog excerpt shown below the title as a short article summary. */}
+          {blog.excerpt && (
+          <p className="mt-4 max-w-4xl text-base leading-relaxed text-ink/65 sm:text-lg">
+           {blog.excerpt}
+          </p>
+          )}
 
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink/50">
             <span className="flex items-center gap-1.5">
