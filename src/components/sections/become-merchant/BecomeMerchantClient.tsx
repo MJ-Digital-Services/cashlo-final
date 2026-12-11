@@ -17,9 +17,9 @@ import StickyMobileCta from '@/components/sections/become-merchant/StickyMobileC
 import { CASHLO_PLAY_STORE_URL } from '@/lib/appLinks';
 
 // Merchants sign up inside the Cashlo app, so every "Become a merchant" CTA
-// goes straight to the Play Store (client decision, 2026-12-11). The old
-// on-page lead/registration forms and their modal were removed — they posted
-// to an /api/leads route that never existed, so no submission ever landed.
+// goes straight to the Play Store (client decision, 2026-12-11: "form goes
+// completely"). The on-page lead/registration forms, their callback modal and
+// the FormSubmit email delivery added for them on 2026-11-14 were removed.
 export default function BecomeMerchantClient() {
   const openPlayStore = React.useCallback(() => {
     window.open(CASHLO_PLAY_STORE_URL, '_blank', 'noopener,noreferrer');

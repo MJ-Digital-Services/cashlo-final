@@ -91,8 +91,8 @@ on either page.
 - `src/app/become-merchant` (`BecomeMerchantClient`) — marketing sections
   only. The lead/registration forms, lead modal, sticky "Become merchant →
   #register" CTA and `/become-merchant/success` page were **deleted
-  2026-12-11**: they posted to an `/api/leads` route that never existed, so
-  no submission ever landed. Every "Become a merchant" CTA now opens the
+  2026-12-11** (client request — see "Merchant/distributor lead forms —
+  removed" below). Every "Become a merchant" CTA now opens the
   Play Store; the former "Request a call" / "Connect distributor" cards are
   "Email support" (`mailto:support@cashlo.app`) and "Become a distributor".
 - `src/app/become-customer` — new (2026-12-11): `CustomerHero`,
@@ -162,6 +162,49 @@ scrolling to get stuck (mostly noticeable on pinned/scrub sections like
   throughout) shift layout underneath them. `LenisScrollTriggerBridge` now
   calls `lenis.resize()` + `ScrollTrigger.refresh()` keyed off
   `usePathname()` to cover this.
+- **Lenis never notices the page growing on its own here — keep the
+  `<body>` ResizeObserver.** Lenis caps wheel/touchpad scrolling at the max
+  scroll it last measured, and re-measures via a ResizeObserver on
+  `<html>`. But `<html>` is `h-full` (always exactly viewport-tall; the
+  content overflows it), so that observer never fires. Any growth after the
+  route-change refreshes above (lazy `next/dynamic` sections, late images,
+  pin spacers) left the wheel stuck at the old bottom while dragging the
+  native scrollbar still worked — intermittent, timing-dependent, on nearly
+  every page. `LenisScrollTriggerBridge` observes `<body>` (which does grow)
+  and re-runs `lenis.resize()` + `ScrollTrigger.refresh()` whenever its
+  height changes (2026-11-14; reproduced on `/about` by growing the page
+  3000px — stuck at the old bottom without the observer, reaches the new
+  one with it). This also re-fits scroll animations after resize/rotation
+  once layout settles.
+
+- **Every overlay/modal must use `src/components/ui/Dialog.tsx`** (Base UI
+  Dialog + Lenis handling) **or `src/components/ui/Sheet.tsx`** (Base UI
+  Drawer: side panel with swipe-to-dismiss, same Lenis handling via
+  `usePauseSmoothScroll`), never a hand-rolled `fixed inset-0` div with
+  `body { overflow: hidden }`. Lenis scrolls the page with
+  `window.scrollTo`, which `overflow: hidden` doesn't block. Hand-rolled
+  modals therefore scrolled the page behind them, and wheeling over the
+  modal's own content scrolled the page instead of the modal. The wrapper
+  stops Lenis while open and marks the popup `data-lenis-prevent` so its
+  own content scrolls natively. The Aadhaar preview in
+  `DistributorKycFields` uses `Dialog`; `MobileMenu` uses `Sheet`
+  (2026-11-14).
+
+## Merchant/distributor lead forms — removed (2026-12-11)
+
+From 2026-11-14 the merchant lead forms (`LeadForm` in `LeadSection` and
+`LeadModal`, the "Talk to Our Team" dialog on both `/become-merchant` and
+`/become-distributor`, and `RegistrationForm`) emailed leads to
+harender@cashlo.app via FormSubmit (`shared/submitLead.ts`, configured by
+`NEXT_PUBLIC_LEADS_ENDPOINT`). On 2026-12-11 the client asked for the form
+to "go completely": every merchant/customer CTA now goes straight to the
+Play Store and the distributor hero's secondary CTA jumps to `#earnings`.
+All of those components, `shared/LeadSuccess.tsx`, `shared/submitLead.ts`
+and `/become-merchant/success` were deleted; `NEXT_PUBLIC_LEADS_ENDPOINT`
+is now unused (safe to remove from Vercel). If a lead form ever comes back,
+the FormSubmit setup is in git history (commit `98a7dc7`) — FormSubmit
+needs a one-time activation click and can answer HTTP 200 with
+`success: "false"`, so check the body.
 
 ## SEO & schema.org infrastructure (2026-09-22)
 

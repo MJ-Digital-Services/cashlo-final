@@ -21,10 +21,10 @@ export default function CustomerHero() {
   return (
     <section
       ref={scope}
-      className="relative flex min-h-[calc(100dvh-80px)] items-center overflow-hidden bg-bg pb-16 pt-20"
+      className="relative flex min-h-dvh items-center overflow-hidden bg-bg pb-16 pt-32 short:pt-28"
     >
       <svg
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-40 w-full text-[#f9fafb]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-40 w-full text-surface"
         viewBox="0 0 1440 200"
         fill="none"
         preserveAspectRatio="none"

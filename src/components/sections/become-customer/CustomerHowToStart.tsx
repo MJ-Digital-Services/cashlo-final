@@ -14,7 +14,7 @@ export default function CustomerHowToStart() {
   const scope = useScrollReveal();
 
   return (
-    <section ref={scope} className="bg-[#f9fafb] py-20 sm:py-24">
+    <section ref={scope} className="bg-surface py-20 sm:py-24">
       <Container className="mx-auto max-w-5xl">
         <div data-reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-brand">Getting Started</p>

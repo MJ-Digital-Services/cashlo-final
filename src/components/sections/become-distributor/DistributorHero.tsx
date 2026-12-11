@@ -29,7 +29,9 @@ export default function DistributorHero() {
   return (
     <section
       ref={scope}
-      className="relative flex min-h-[calc(100dvh-80px)] items-center overflow-hidden bg-bg pb-16 pt-20"
+      // Starts at the very top of the page, behind the fixed 80px navbar:
+      // pt-20 left the eyebrow flush against it. pt-32 clears it with room.
+      className="relative flex min-h-dvh items-center overflow-hidden bg-bg pb-16 pt-32 short:pt-28"
     >
       {/* Soft background blob — large rounded shape behind the illustration */}
       <svg
@@ -54,7 +56,7 @@ export default function DistributorHero() {
 
       {/* Soft wave hugging the bottom of the section */}
       <svg
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-40 w-full text-[#f9fafb]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-40 w-full text-surface"
         viewBox="0 0 1440 200"
         fill="none"
         preserveAspectRatio="none"
@@ -77,18 +79,18 @@ export default function DistributorHero() {
           </p>
           <h1
             data-reveal
-            className="mt-4 max-w-2xl text-4xl font-bold tracking-tight text-ink sm:text-5xl xl:text-6xl"
+            className="mt-4 max-w-2xl text-4xl font-bold tracking-tight text-ink sm:text-5xl xl:text-6xl xl:short:text-5xl"
           >
             One PIN Code. One Distributor.{" "}
             <span className="text-brand">Unlimited Business Opportunities!</span>
           </h1>
-          <p data-reveal className="mt-6 max-w-xl text-xl text-ink/60">
+          <p data-reveal className="mt-6 max-w-xl text-xl text-ink/60 short:mt-5 short:text-lg">
             Become an authorized Cashlo Distributor and build your own digital
             business network in your designated PIN code.
           </p>
 
           {/* CTA buttons */}
-          <div data-reveal className="mt-10 flex flex-wrap items-center gap-4">
+          <div data-reveal className="mt-10 flex flex-wrap items-center gap-4 short:mt-8">
             <a
               href="/become-distributor/choose"
               className="inline-flex items-center gap-2 rounded-lg bg-brand px-7 py-3.5 text-base font-semibold text-white shadow-sm transition-transform hover:-translate-y-0.5"
@@ -96,8 +98,8 @@ export default function DistributorHero() {
               Become a Distributor — {formatRupees(DEFAULT_REGISTRATION_FEE.totalAmount)}
               <ArrowRight className="h-5 w-5" />
             </a>
-            {/* Was "Talk to Our Team" → #talk-to-team, an anchor this page
-                never had; now jumps to the earnings section below. */}
+            {/* "Talk to Our Team" (a callback form) was removed with the
+                merchant lead form (client, 2026-12-11); jumps to earnings. */}
             <a
               href="#earnings"
               className="inline-flex items-center gap-2 rounded-lg border border-brand px-7 py-3.5 text-base font-semibold text-brand transition-colors hover:bg-brand/5"
@@ -110,18 +112,20 @@ export default function DistributorHero() {
           {/* Perk cards */}
           <ul
             data-reveal
-            className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-3"
+            className="mt-10 grid grid-cols-1 gap-3 lg:grid-cols-3"
           >
             {perks.map(({ icon: Icon, title, desc }) => (
               <li
                 key={title}
-                className="rounded-xl border border-border bg-card p-4"
+                className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 lg:block"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/10">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10">
                   <Icon className="h-4.5 w-4.5 text-brand" strokeWidth={1.9} />
                 </span>
-                <p className="mt-3 text-sm font-semibold text-ink">{title}</p>
-                <p className="mt-1 text-xs leading-relaxed text-ink/55">{desc}</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink lg:mt-3">{title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-ink/55">{desc}</p>
+                </div>
               </li>
             ))}
           </ul>

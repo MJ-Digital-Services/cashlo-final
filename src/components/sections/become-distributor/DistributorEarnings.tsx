@@ -58,7 +58,7 @@ export default function DistributorEarnings() {
   const scope = useScrollReveal();
 
   return (
-    <section id="earnings" ref={scope} className="scroll-mt-24 bg-[#f9fafb] py-20 sm:py-24">
+    <section id="earnings" ref={scope} className="scroll-mt-24 bg-surface py-20 sm:py-24">
       <Container className="mx-auto max-w-5xl">
         <div data-reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-brand">Earning Potential</p>
