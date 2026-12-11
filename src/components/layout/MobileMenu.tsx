@@ -118,6 +118,13 @@ export default function MobileMenu() {
           >
             Become Merchant
           </Link>
+          <Link
+            href="/become-customer"
+            onClick={close}
+            className="block px-5 py-2 text-center text-sm font-semibold text-ink/70 transition-colors hover:text-ink"
+          >
+            Become a Customer
+          </Link>
         </div>
       </div>
     </>

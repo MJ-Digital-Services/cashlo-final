@@ -8,6 +8,7 @@ const quickLinks = [
   { label: "About Us", href: "/about" },
   { label: "UPI CashPoint", href: "/upi-cashpoint" },
   { label: "Become Merchant", href: "/become-merchant" },
+  { label: "Become Customer", href: "/become-customer" },
   { label: "FAQ", href: "/faq" },
   { label: "Contact", href: "/contact" },
 ];

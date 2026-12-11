@@ -1,24 +1,25 @@
 "use client";
 
 import Image from "next/image";
-import { Users, Percent, Headphones, ArrowRight, Phone } from "lucide-react";
+import { MapPin, Users, Percent, ArrowRight, TrendingUp } from "lucide-react";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { DEFAULT_REGISTRATION_FEE, formatRupees } from "@/lib/api/distributor";
 
 const perks = [
   {
+    icon: MapPin,
+    title: "Exclusive PIN Code",
+    desc: "Only one distributor is appointed per PIN code.",
+  },
+  {
     icon: Users,
-    title: "Expand Your Network",
-    desc: "Onboard more local merchants in your area.",
+    title: "Automatic Mapping",
+    desc: "Customers and merchants from your PIN code are mapped to you.",
   },
   {
     icon: Percent,
-    title: "Earn Recurring Commission",
-    desc: "Grow your income with every active merchant.",
-  },
-  {
-    icon: Headphones,
-    title: "Dedicated Support",
-    desc: "Get training, tools, and priority support.",
+    title: "Multiple Income Sources",
+    desc: "Earn on recharge, bills, travel, loans and more.",
   },
 ];
 
@@ -72,19 +73,18 @@ export default function DistributorHero() {
             data-reveal
             className="text-sm font-semibold uppercase tracking-wider text-brand"
           >
-            Become a Distributor
+            Become a Cashlo Distributor
           </p>
           <h1
             data-reveal
-            className="mt-4 max-w-2xl text-5xl font-bold tracking-tight text-ink sm:text-6xl"
+            className="mt-4 max-w-2xl text-4xl font-bold tracking-tight text-ink sm:text-5xl xl:text-6xl"
           >
-            Grow Your Business as a{" "}
-            <span className="text-brand">Cashlo</span> Distributor
+            One PIN Code. One Distributor.{" "}
+            <span className="text-brand">Unlimited Business Opportunities!</span>
           </h1>
           <p data-reveal className="mt-6 max-w-xl text-xl text-ink/60">
-            Help local merchants join the Cashlo network, expand financial
-            access in your area, and earn recurring commission through
-            onboarding and ongoing support.
+            Become an authorized Cashlo Distributor and build your own digital
+            business network in your designated PIN code.
           </p>
 
           {/* CTA buttons */}
@@ -93,15 +93,17 @@ export default function DistributorHero() {
               href="/become-distributor/choose"
               className="inline-flex items-center gap-2 rounded-lg bg-brand px-7 py-3.5 text-base font-semibold text-white shadow-sm transition-transform hover:-translate-y-0.5"
             >
-              Become a Distributor
+              Become a Distributor — {formatRupees(DEFAULT_REGISTRATION_FEE.totalAmount)}
               <ArrowRight className="h-5 w-5" />
             </a>
+            {/* Was "Talk to Our Team" → #talk-to-team, an anchor this page
+                never had; now jumps to the earnings section below. */}
             <a
-              href="#talk-to-team"
+              href="#earnings"
               className="inline-flex items-center gap-2 rounded-lg border border-brand px-7 py-3.5 text-base font-semibold text-brand transition-colors hover:bg-brand/5"
             >
-              Talk to Our Team
-              <Phone className="h-5 w-5" />
+              See Earning Potential
+              <TrendingUp className="h-5 w-5" />
             </a>
           </div>
 

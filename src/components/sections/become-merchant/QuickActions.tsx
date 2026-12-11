@@ -1,18 +1,16 @@
 'use client';
 
 import * as React from 'react';
-import { Download, Handshake, Headset, MapPin, PhoneCall, QrCode, Star } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, Download, Handshake, Headset, Mail, QrCode, Star } from 'lucide-react';
+import { CASHLO_PLAY_STORE_URL } from '@/lib/appLinks';
 import { GlassCard } from './shared/GlassCard';
-import { Button } from './shared/Button';
 import { StaggerGroup, StaggerItem } from './shared/motion';
 
-export default function QuickActions({
-  onContactSales,
-  onContactDistributor,
-}: {
-  onContactSales: () => void;
-  onContactDistributor: () => void;
-}) {
+const linkButtonClass =
+  'mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F5EF7] focus-visible:ring-offset-2';
+
+export default function QuickActions() {
   return (
     <section className="relative px-5 pb-16 sm:px-8 bg-[#f9fafb]" aria-label="Quick actions">
       <StaggerGroup className="mx-auto grid max-w-7xl gap-5 md:grid-cols-3">
@@ -22,15 +20,16 @@ export default function QuickActions({
               <Headset className="h-6 w-6" aria-hidden />
             </span>
             <h3 className="mt-5 text-lg font-bold tracking-tight text-[#0B1020] dark:text-white">
-              Talk to a sales person
+              Questions before you start?
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Leave your number and get a callback within 30 minutes. We will walk you through
-              services, commission and paperwork.
+              Write to our team about services, commission or paperwork and we will help you get
+              set up.
             </p>
-            <Button className="mt-6 w-full" onClick={onContactSales} icon={<PhoneCall className="h-4 w-4" />}>
-              Request a call
-            </Button>
+            <a href="mailto:support@cashlo.app" className={linkButtonClass + ' bg-[#3F5EF7] text-white'}>
+              <Mail className="h-4 w-4" aria-hidden />
+              Email support
+            </a>
           </GlassCard>
         </StaggerItem>
 
@@ -40,20 +39,22 @@ export default function QuickActions({
               <Handshake className="h-6 w-6" aria-hidden />
             </span>
             <h3 className="mt-5 text-lg font-bold tracking-tight text-[#0B1020] dark:text-white">
-              Contact a distributor
+              Your local distributor
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Prefer help in person? Find the Cashlo distributor nearest to your shop for onboarding
-              and day-to-day support.
+              Merchants joining from a PIN code are mapped to that area&apos;s Cashlo distributor.
+              Want to own a PIN code yourself?
             </p>
-            <Button
-              variant="secondary"
-              className="mt-6 w-full"
-              onClick={onContactDistributor}
-              icon={<MapPin className="h-4 w-4" />}
+            <Link
+              href="/become-distributor"
+              className={
+                linkButtonClass +
+                ' border border-slate-200 bg-white text-[#0B1020] dark:border-white/15 dark:bg-white/[0.06] dark:text-white'
+              }
             >
-              Connect distributor
-            </Button>
+              Become a distributor
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
           </GlassCard>
         </StaggerItem>
 
@@ -79,7 +80,7 @@ export default function QuickActions({
                 </div>
               </div>
               <a
-                href="https://play.google.com/store/apps/details?id=in.cashlo.merchant"
+                href={CASHLO_PLAY_STORE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0B1020] text-[15px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F5EF7] focus-visible:ring-offset-2"

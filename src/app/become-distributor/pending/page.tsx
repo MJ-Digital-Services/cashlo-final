@@ -13,7 +13,6 @@ import {
   LifeBuoy,
 } from "lucide-react";
 import Container from "@/components/ui/Container";
-import { DEFAULT_PLANS, formatRupees } from "@/lib/api/distributor";
 
 type PendingBooking = {
   name: string;
@@ -21,8 +20,6 @@ type PendingBooking = {
   district: string;
   state: string;
   bookingId: string;
-  // Missing on sessions from before plans existed → treated as 'booking'.
-  plan?: "booking" | "full";
 };
 
 const cardBaseClass =
@@ -48,31 +45,25 @@ type TimelineItem = {
   state: "done" | "active" | "upcoming";
 };
 
-function buildTimeline(plan: "booking" | "full"): TimelineItem[] {
-  return [
-    {
-      title: "Payment reference received",
-      detail: "Your UTR has been submitted successfully.",
-      state: "done",
-    },
-    {
-      title: "Our team verifies your payment",
-      detail: "We match your UTR against our bank records — usually done within a few hours.",
-      state: "active",
-    },
-    plan === "full"
-      ? {
-          title: "PIN code activated",
-          detail: "You'll get an activation email with your receipt, then our team contacts you for onboarding.",
-          state: "upcoming",
-        }
-      : {
-          title: "Reservation confirmed by email",
-          detail: "You'll get a confirmation email, then our team contacts you for onboarding.",
-          state: "upcoming",
-        },
-  ];
-}
+// Only new one-time registrations reach this page (the ₹1,180 booking
+// option was retired), so the last step is always activation.
+const TIMELINE: TimelineItem[] = [
+  {
+    title: "Payment reference received",
+    detail: "Your UTR has been submitted successfully.",
+    state: "done",
+  },
+  {
+    title: "Our team verifies your payment",
+    detail: "We match your UTR against our bank records — usually done within a few hours.",
+    state: "active",
+  },
+  {
+    title: "PIN code activated",
+    detail: "You'll get an activation email with your receipt, then our team contacts you for onboarding.",
+    state: "upcoming",
+  },
+];
 
 function TimelineRow({ item, isLast }: { item: TimelineItem; isLast: boolean }) {
   return (
@@ -166,8 +157,7 @@ export default function BecomeDistributorPendingPage() {
     }
   }
 
-  const plan = booking?.plan ?? "booking";
-  const timeline = buildTimeline(plan);
+  const timeline = TIMELINE;
 
   return (
     <main className="min-h-screen bg-surface pt-32 pb-20 sm:pt-36 sm:pb-24">
@@ -284,8 +274,6 @@ export default function BecomeDistributorPendingPage() {
             <MailCheck size={14} className="mt-0.5 shrink-0 text-ink/35" />
             <p className="text-[12px] leading-relaxed text-ink/55">
               Keep your payment screenshot handy in case our team needs it.
-              {plan === "booking" &&
-                ` The remaining ${formatRupees(DEFAULT_PLANS.booking.finalAmount!)} is paid later, during onboarding — we'll share the details then.`}
             </p>
           </div>
         </motion.div>

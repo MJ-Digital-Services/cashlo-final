@@ -24,7 +24,6 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           "/become-distributor/complete-payment",
           "/become-distributor/pending",
           "/become-distributor/thanks",
-          "/become-merchant/success",
           "/api/",
           // Common technical/private paths, kept defensively even where this
           // site has no matching route today — harmless no-ops if the path

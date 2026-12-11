@@ -2,11 +2,11 @@
 
 import * as React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Download, Headset } from 'lucide-react';
+import { Download, Mail } from 'lucide-react';
 import { Reveal } from './shared/motion';
-import { Button } from './shared/Button';
+import { CASHLO_PLAY_STORE_URL } from '@/lib/appLinks';
 
-export default function FinalCta({ onContactSales }: { onContactSales: () => void }) {
+export default function FinalCta() {
   const reduce = useReducedMotion();
 
   return (
@@ -41,29 +41,23 @@ export default function FinalCta({ onContactSales }: { onContactSales: () => voi
             free, and most shops go live within 48 hours.
           </p>
           <div className="relative mt-9 flex flex-wrap items-center justify-center gap-3">
-            <Button
-              variant="onDark"
-              size="lg"
-              onClick={() =>
-                document.getElementById('register')?.scrollIntoView({ behavior: 'smooth' })
-              }
-            >
-              Become a merchant
-            </Button>
+            {/* Sign-up happens in the app — straight to the Play Store. */}
             <a
-              href="https://play.google.com/store"
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-white/30 px-8 text-base font-semibold text-white transition-colors duration-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              href={CASHLO_PLAY_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-white px-8 text-base font-semibold text-[#1B2A8A] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <Download className="h-4 w-4" aria-hidden />
-              Download app
+              Become a merchant — get the app
             </a>
-            <button
-              onClick={onContactSales}
+            <a
+              href="mailto:support@cashlo.app"
               className="inline-flex h-14 items-center justify-center gap-2 rounded-full px-6 text-base font-semibold text-white/90 transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              <Headset className="h-4 w-4" aria-hidden />
-              Contact sales
-            </button>
+              <Mail className="h-4 w-4" aria-hidden />
+              Email support
+            </a>
           </div>
         </div>
       </Reveal>

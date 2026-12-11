@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, type CSSProperties, type ComponentType } from "react";
-import { DEFAULT_PLANS, formatRupees } from "@/lib/api/distributor";
+import { DEFAULT_REGISTRATION_FEE, formatRupees } from "@/lib/api/distributor";
 import {
   Search,
   MapPin,
@@ -272,9 +272,9 @@ function IlloPayment() {
       <div className="hiw-phone">
         <div className="hiw-phone-notch" />
         <div className="hiw-phone-body">
-          <p className="hiw-pay-k">Reserve your PIN from</p>
-          <p className="hiw-pay-amt">{formatRupees(DEFAULT_PLANS.booking.totalAmount)}</p>
-          <p className="hiw-pay-sub">or {formatRupees(DEFAULT_PLANS.full.total)} in full · UPI</p>
+          <p className="hiw-pay-k">One-time registration</p>
+          <p className="hiw-pay-amt">{formatRupees(DEFAULT_REGISTRATION_FEE.totalAmount)}</p>
+          <p className="hiw-pay-sub">incl. GST · UPI</p>
           <div className="hiw-pay-state">
             <span className="hiw-spinner" />
             <span className="hiw-pay-done">
@@ -328,9 +328,9 @@ function IlloReserved() {
 function IlloKyc() {
   const docs = [
     { label: "PAN card", lines: 3 },
-    { label: "Aadhaar", lines: 3 },
-    { label: "Photo", lines: 2 },
-    { label: "Bank details", lines: 3 },
+    { label: "Aadhaar front", lines: 3 },
+    { label: "Aadhaar back", lines: 2 },
+    { label: "Shop details", lines: 3 },
   ];
   return (
     <div className="hiw-scene hiw-kyc">
@@ -450,7 +450,7 @@ const STEPS: Step[] = [
     num: "02",
     title: "Fill your details",
     rail: "Fill your details",
-    caption: "Name, mobile number, email and business name. That's it.",
+    caption: "Your name, mobile number and email. That's it.",
     Illo: IlloForm,
   },
   {
@@ -462,34 +462,30 @@ const STEPS: Step[] = [
   },
   {
     num: "04",
-    title: `Pay ${formatRupees(DEFAULT_PLANS.booking.totalAmount)} — or ${formatRupees(DEFAULT_PLANS.full.total)} in full`,
-    rail: "Pay to reserve your PIN",
-    caption: `Reserve with ${formatRupees(DEFAULT_PLANS.booking.totalAmount)} and pay ${formatRupees(
-      DEFAULT_PLANS.booking.finalAmount!
-    )} during onboarding, or pay ${formatRupees(DEFAULT_PLANS.full.total)} once and save ${formatRupees(
-      DEFAULT_PLANS.booking.total - DEFAULT_PLANS.full.total
-    )}. Either way, by UPI.`,
-    Illo: IlloPayment,
-  },
-  {
-    num: "05",
-    title: "Your PIN code gets reserved",
-    rail: "Your PIN code gets reserved",
-    caption: "The area is locked to you. Nobody else can claim it.",
-    Illo: IlloReserved,
-  },
-  {
-    num: "06",
     title: "Complete KYC",
     rail: "Complete KYC",
-    caption: "Upload PAN, Aadhaar, photo and bank details for verification.",
+    caption: "Add your PAN, Aadhaar (front and back) and shop details.",
     Illo: IlloKyc,
   },
   {
+    num: "05",
+    title: `Pay ${formatRupees(DEFAULT_REGISTRATION_FEE.totalAmount)} one-time`,
+    rail: "Pay the registration fee",
+    caption: `A one-time ${formatRupees(DEFAULT_REGISTRATION_FEE.totalAmount)} distributor registration fee (incl. GST), paid by UPI. Nothing more to pay later.`,
+    Illo: IlloPayment,
+  },
+  {
+    num: "06",
+    title: "Your PIN code is activated",
+    rail: "Your PIN code is activated",
+    caption: "Once we verify your payment, the area is yours. Nobody else can claim it.",
+    Illo: IlloReserved,
+  },
+  {
     num: "07",
-    title: "Onboard merchants and earn commission",
-    rail: "Onboard merchants and earn",
-    caption: "Sign up shops in your area and earn on every transaction.",
+    title: "Grow your network and earn",
+    rail: "Grow your network and earn",
+    caption: "Customers and merchants from your PIN code are mapped to you — earn on their eligible transactions.",
     Illo: IlloEarn,
   },
 ];

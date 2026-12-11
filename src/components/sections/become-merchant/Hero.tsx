@@ -6,13 +6,14 @@ import {
   CreditCard,
   Grid2x2,
   TrendingUp,
-  Phone,
+  ListChecks,
   ArrowRight,
   Wallet,
   ShieldCheck,
   Headphones,
 } from "lucide-react";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { CASHLO_PLAY_STORE_URL } from "@/lib/appLinks";
 
 const quickFeatures = [
   {
@@ -59,11 +60,7 @@ const sideStats = [
   },
 ];
 
-export default function Hero({
-  onBecomeMerchant,
-}: {
-  onBecomeMerchant: () => void;
-}) {
+export default function Hero() {
   const scope = useScrollReveal();
 
   return (
@@ -131,19 +128,23 @@ export default function Hero({
 
           {/* CTA buttons */}
           <div data-reveal className="mt-10 flex flex-wrap items-center gap-4">
-            <button
-              onClick={onBecomeMerchant}
+            {/* Merchants sign up inside the app — straight to the Play Store
+                (the old on-page registration form was removed). */}
+            <a
+              href={CASHLO_PLAY_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-lg bg-brand px-7 py-3.5 text-base font-semibold text-white shadow-sm transition-transform hover:-translate-y-0.5"
             >
               Become a Merchant
               <ArrowRight className="h-5 w-5" />
-            </button>
+            </a>
             <a
-              href="#talk-to-team"
+              href="#how-it-works"
               className="inline-flex items-center gap-2 rounded-lg border border-brand px-7 py-3.5 text-base font-semibold text-brand transition-colors hover:bg-brand/5"
             >
-              Talk to Our Team
-              <Phone className="h-5 w-5" />
+              How It Works
+              <ListChecks className="h-5 w-5" />
             </a>
           </div>
 

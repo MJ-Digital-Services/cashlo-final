@@ -1,15 +1,15 @@
 "use client";
 
-import { Lock, MapPin, TrendingUp, Phone, ShieldCheck } from "lucide-react";
+import { Lock, Users, TrendingUp, Gift, ShieldCheck } from "lucide-react";
 import Container from "@/components/ui/Container";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 const highlights = [
   { icon: Lock, label: "One Distributor per PIN Code" },
-  { icon: MapPin, label: "Exclusive Territory Allocation" },
-  { icon: TrendingUp, label: "Merchant Commission Earnings" },
-  { icon: Phone, label: "Direct Company Leads" },
-  { icon: ShieldCheck, label: "Secure Online Payment" },
+  { icon: Users, label: "Automatic Customer & Merchant Mapping" },
+  { icon: TrendingUp, label: "Commission on Every Eligible Transaction" },
+  { icon: Gift, label: "Refer & Earn Rewards" },
+  { icon: ShieldCheck, label: "One-time Registration, Paid by UPI" },
 ];
 
 export default function DistributorTrustHighlights() {

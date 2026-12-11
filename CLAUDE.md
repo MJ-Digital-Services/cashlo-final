@@ -15,42 +15,62 @@ reconstructed from this repo's checkout flow + API calls.
 
 Next.js 16 / React 19 public marketing/product site.
 
-**Naming gotcha:** `src/app/become-merchant/*` is a plain static lead-capture
-form (name/phone/email → "we'll call you"). It is NOT the pincode
-reservation flow. The actual reserve → pay → activate flow is under
-`become-distributor` (referred to as "Distributor" in all backend code).
+**Three "become a…" pages:** only `become-distributor` has a real
+sign-up flow on the site (pincode → OTP → KYC → ₹6,490 → admin review —
+"Distributor" in all backend code). `become-merchant` and `become-customer`
+are marketing pages whose every CTA goes **straight to the Play Store**
+(`CASHLO_PLAY_STORE_URL` in `src/lib/appLinks.ts` — the one app listing the
+site has, `in.cashlo.merchant`, used for both per the client 2026-12-11; if
+a separate customer app ships, change that one constant/split it). No forms
+on either page.
 
 - `src/app/become-distributor/reserve` +
   `src/components/sections/become-distributor/ReserveCheckout.tsx` — the
-  main stepper: pincode → form/consents → OTP → **plan** (booking ₹1,180
-  now + ₹5,900 later, or full ₹6,490 once) → **kyc** (full plan only) → QR +
-  UTR → `/pending`. QR/UTR is the only payment method (Razorpay + manual
-  mode were removed 2026-09-25 — no checkout script, no `/thanks` page).
-  Amounts come from `verifyOtp`'s `plans` (backend's
-  `src/config/distributorFees.js`); `DEFAULT_PLANS` in
+  stepper: pincode → form/consents → OTP → **kyc** (PAN/Aadhaar/shop) → QR +
+  UTR for the one-time **₹6,490** → `/pending`. The ₹1,180 + ₹5,900
+  "Reserve now" booking option and its plan-picker step were **removed
+  2026-12-11** (client); the backend now refuses `plan: 'booking'` for new
+  registrations. QR/UTR is the only payment method (Razorpay + manual mode
+  removed 2026-09-25). The fee comes from `verifyOtp`'s `plans.full`
+  (backend `src/config/distributorFees.js`); `DEFAULT_REGISTRATION_FEE` in
   `lib/api/distributor.ts` is only the pre-OTP fallback and must match the
-  backend. In-progress state (step, plan, plans, KYC incl. uploaded Aadhaar
-  URLs) is cached in `sessionStorage` under `cashlo_reserve_progress`;
-  unknown/removed steps (e.g. an old `"payment"`) are ignored on restore.
-  A restored `plan` only counts as "chosen" on the `plan`/`kyc`/`qr` steps
-  (`planChosen`) — earlier steps show the two-plan comparison in the
-  sidebar instead. When `sendOtp` returns a **different** `bookingId` (a new
-  lead), `adoptBookingId` clears `plan` + `kyc`: Aadhaar URLs were uploaded
-  onto the old lead server-side, so carrying them over would make the full
-  plan's `submitUtr` fail with "please upload both Aadhaar images".
-  The sidebar's "What you get" list reuses the benefit claims already on
-  `/become-distributor` (no commission % is published anywhere — don't
-  invent one). `DistributorHowItWorks` step 04 also reads its amounts from
-  `DEFAULT_PLANS`, so a price change there updates the marketing page too.
+  backend — it also feeds the marketing page (hero, How-it-works step 05,
+  closing CTA), so a price change there updates those too. In-progress
+  state (step, fee, KYC incl. uploaded Aadhaar URLs) is cached in
+  `sessionStorage` under `cashlo_reserve_progress`; a saved `"plan"` step
+  (from before the removal) resumes at `kyc`, other unknown steps are
+  ignored. When `sendOtp` returns a **different** `bookingId` (a new lead),
+  `adoptBookingId` clears `kyc`: Aadhaar URLs were uploaded onto the old
+  lead server-side, so carrying them over would make `submitUtr` fail with
+  "please upload both Aadhaar images".
+- `/become-distributor` marketing page — content is the client's brief
+  (2026-12-11): `DistributorHero` → `DistributorTrustHighlights` →
+  `DistributorModel` (model + 7 earning services) → `DistributorEarnings`
+  (`#earnings`: the 500-customer/100-merchant example, summary table,
+  ₹50,000–55,000 headline and **disclaimer** — figures approved by the
+  client; keep the disclaimer beside them) → `DistributorAbout` (6 "why"
+  points) → `DistributorHowItWorks` (7 steps, KYC before payment) →
+  `DistributorWhoCanApply` → `DistributorFinalCta`. The brief called the fee
+  a "Distributor Registration Investment"; the page says "registration
+  fee" deliberately (see the comment in `DistributorFinalCta`).
 - `src/app/become-distributor/choose` (`DistributorChooseFlow`) — "book
-  new" vs "complete pending payment."
+  new" (₹6,490) vs "complete pending payment" (existing ₹1,180 bookers).
 - `src/app/become-distributor/complete-payment` (`CompletePaymentFlow`) —
-  the booking plan's second, larger **₹5,900 final payment** for an
-  already-reserved pincode (OTP to registered email → KYC → UTR).
+  the legacy booking plan's **₹5,900 final payment** (kept for distributors
+  who already paid ₹1,180) for an
+  already-reserved pincode (OTP to registered email → KYC → UTR). The
+  lookup also recognises a **first payment under review**
+  (`status: 'lock_acquired'`) and shows "Your payment is being verified"
+  instead of an error, and `?pincode=` pre-fills the lookup on a fresh
+  visit. The reserve page's "Currently being reserved by someone else" box
+  links here ("Already paid for this PIN code? Check your payment status"),
+  because check-pincode is anonymous and can't tell the visitor that the
+  lock may be their own pending payment.
 - `DistributorKycFields.tsx` — the shared KYC form (PAN, Aadhaar address,
   shop name/address, Aadhaar front/back upload with click-to-preview
   lightbox, optional referral) used by **both** KYC points: the full plan's
-  `kyc` step in `ReserveCheckout` and `CompletePaymentFlow`. Controlled via
+  `kyc` step in `ReserveCheckout` (with `showReferral={false}`) and
+  `CompletePaymentFlow`. Controlled via
   a single `KycValues` object the parent persists; `kycError()` mirrors the
   backend's validation. Upload is immediate on file selection (via
   `distributorApi.uploadAadhaarImage`), not batched with the final submit;
@@ -66,11 +86,25 @@ reservation flow. The actual reserve → pay → activate flow is under
   one-time confirmation, not a resumable state). New KYC fields belong in
   `KycValues`/`EMPTY_KYC`, which both flows already persist as one object.
 - `src/app/become-distributor/pending` — post-UTR status page; reads
-  `cashlo_pending_booking` (incl. `plan`) and shows a plan-specific
+  `cashlo_pending_booking` and shows the received → verifying → activated
   timeline. `/thanks` was Razorpay-only and has been deleted.
+- `src/app/become-merchant` (`BecomeMerchantClient`) — marketing sections
+  only. The lead/registration forms, lead modal, sticky "Become merchant →
+  #register" CTA and `/become-merchant/success` page were **deleted
+  2026-12-11**: they posted to an `/api/leads` route that never existed, so
+  no submission ever landed. Every "Become a merchant" CTA now opens the
+  Play Store; the former "Request a call" / "Connect distributor" cards are
+  "Email support" (`mailto:support@cashlo.app`) and "Become a distributor".
+- `src/app/become-customer` — new (2026-12-11): `CustomerHero`,
+  `CustomerServices` (`#what-you-can-do`), `CustomerHowToStart` (incl.
+  Refer & Earn, "subject to applicable terms"), `CustomerFinalCta`. Claims
+  stick to the services list in the client's brief — don't add cashback or
+  reward amounts without a source. Linked from the footer and mobile menu
+  (not the desktop navbar, which only has room for two buttons) and listed
+  in `sitemap-static.xml` + `llms.txt`.
 - `src/lib/api/distributor.ts` — `distributorApi`, calls to
   `/distributor/check-pincode`, `/send-otp`, `/verify-otp`, `/submit-utr`
-  (`plan` + KYC for the full plan), `/existing-booking/*`, including
+  (always `plan: 'full'` + KYC), `/existing-booking/*`, including
   `/existing-booking/upload-aadhaar` (multipart `FormData`, via a separate
   `postFormData` helper — the generic `post()` helper is JSON-only).
 - Other pages (`services/*`, `calculators`, `faq`, legal pages) are
@@ -213,8 +247,8 @@ URL, but it 404'd. Built as `ServicesHero` + `ServicesGrid` (linking to all
 ## `robots.txt` / `llms.txt` / Google Tag Manager / Search Console
 
 - `src/app/robots.ts` disallows both the mid-flow transactional pages
-  (`become-distributor/{reserve,choose,complete-payment,pending,thanks}`,
-  `become-merchant/success`) and a set of generic defensive paths
+  (`become-distributor/{reserve,choose,complete-payment,pending,thanks}`)
+  and a set of generic defensive paths
   (`/admin/`, `/login/`, `/cart/`, etc.) that don't currently exist as
   routes on this site — kept anyway since they're harmless no-ops and block
   crawling immediately if any of those paths is ever added.

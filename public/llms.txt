@@ -8,10 +8,11 @@
 - [Contact](https://www.cashlo.app/contact): How to reach Cashlo.
 - [FAQ](https://www.cashlo.app/faq): Common questions about becoming a distributor/merchant and using Cashlo's services.
 
-## Become a Distributor / Merchant
+## Become a Distributor / Merchant / Customer
 
-- [Become a Distributor](https://www.cashlo.app/become-distributor): Reserve a pincode and activate as a Cashlo distributor/UPI CashPoint.
-- [Become a Merchant](https://www.cashlo.app/become-merchant): Lead-capture for merchants interested in Cashlo services.
+- [Become a Distributor](https://www.cashlo.app/become-distributor): One distributor per PIN code — register for a one-time ₹6,490 and earn commission on eligible transactions by the customers and merchants in that PIN code.
+- [Become a Merchant](https://www.cashlo.app/become-merchant): For shop owners — offer recharges, bill payments and more through the Cashlo app (sign-up via Google Play).
+- [Become a Customer](https://www.cashlo.app/become-customer): Recharge, pay bills and book travel in the Cashlo app (sign-up via Google Play).
 
 ## Services
 

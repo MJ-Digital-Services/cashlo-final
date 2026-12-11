@@ -152,7 +152,7 @@ export default function HowItWorks() {
   const fill = useSpring(scrollYProgress, { stiffness: 90, damping: 26, mass: 0.4 });
 
   return (
-    <section className="relative overflow-hidden px-5 py-20 sm:px-8 lg:py-24" aria-labelledby="how-heading">
+    <section id="how-it-works" className="relative scroll-mt-24 overflow-hidden px-5 py-20 sm:px-8 lg:py-24" aria-labelledby="how-heading">
       <div
         aria-hidden
         className="absolute inset-0 -z-10 bg-gradient-to-b from-white via-[#F5F8FF] to-white dark:from-[#0B1020] dark:via-[#0E1533] dark:to-[#0B1020]"

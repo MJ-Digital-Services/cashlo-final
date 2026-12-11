@@ -28,19 +28,18 @@ import {
   type PincodeCheckResult,
   type Consents,
   type NearbyPincodeSuggestion,
-  type DistributorPlan,
-  type DistributorPlans,
-  DEFAULT_PLANS,
+  type RegistrationFee,
+  DEFAULT_REGISTRATION_FEE,
   formatRupees,
 } from "@/lib/api/distributor";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { DistributorKycFields, EMPTY_KYC, kycError, type KycValues } from "./DistributorKycFields";
 
-// plan: pick booking (₹1,180 now + ₹5,900 later) vs full (₹6,490 once).
-// kyc: full plan only — PAN/Aadhaar/shop details before paying.
-// qr: scan + pay the chosen plan's amount, submit UTR → /pending.
-type Step = "pincode" | "form" | "otp" | "plan" | "kyc" | "qr";
-const STEPS: Step[] = ["pincode", "form", "otp", "plan", "kyc", "qr"];
+// One-time registration only (the ₹1,180 "Reserve now" booking option was
+// retired 2026-12-11): pincode → details → OTP → kyc (PAN/Aadhaar/shop) →
+// qr (scan + pay the registration fee, submit UTR) → /pending.
+type Step = "pincode" | "form" | "otp" | "kyc" | "qr";
+const STEPS: Step[] = ["pincode", "form", "otp", "kyc", "qr"];
 
 /* ---------------- constants ---------------- */
 
@@ -80,7 +79,6 @@ const RAIL_STEP: Record<Step, number> = {
   pincode: 1,
   form: 2,
   otp: 3,
-  plan: 4,
   kyc: 4,
   qr: 4,
 };
@@ -138,11 +136,10 @@ export default function ReserveCheckout() {
   const [nearbySuggestions, setNearbySuggestions] = useState<NearbyPincodeSuggestion[]>([]);
   const [nearbyLoading, setNearbyLoading] = useState(false);
 
-  // --- Plan + KYC steps ---
-  // plans come from verifyOtp (the backend's live amounts); DEFAULT_PLANS
-  // only fills in before that. plan stays null until the customer picks one.
-  const [plans, setPlans] = useState<DistributorPlans>(DEFAULT_PLANS);
-  const [plan, setPlan] = useState<DistributorPlan | null>(null);
+  // --- KYC + fee ---
+  // fee comes from verifyOtp (the backend's live amount);
+  // DEFAULT_REGISTRATION_FEE only fills in before that.
+  const [fee, setFee] = useState<RegistrationFee>(DEFAULT_REGISTRATION_FEE);
   const [kyc, setKyc] = useState<KycValues>(EMPTY_KYC);
   const [kycFormError, setKycFormError] = useState("");
 
@@ -167,8 +164,7 @@ export default function ReserveCheckout() {
           form?: typeof form;
           consents?: Consents;
           bookingId?: string;
-          plans?: DistributorPlans;
-          plan?: DistributorPlan | null;
+          fee?: RegistrationFee;
           kyc?: Partial<KycValues>;
         };
         if (s.pincodeInput) setPincodeInput(s.pincodeInput);
@@ -176,12 +172,13 @@ export default function ReserveCheckout() {
         if (s.form) setForm(s.form);
         if (s.consents) setConsents(s.consents);
         if (s.bookingId) setBookingId(s.bookingId);
-        if (s.plans) setPlans(s.plans);
-        if (s.plan) setPlan(s.plan);
+        if (s.fee) setFee(s.fee);
         if (s.kyc) setKyc({ ...EMPTY_KYC, ...s.kyc });
-        // Sessions saved before the Razorpay removal may hold a step that no
-        // longer exists ("payment"/"success") — only restore known steps.
-        if (s.step && STEPS.includes(s.step)) setStep(s.step);
+        // Sessions saved before a flow change may hold a step that no longer
+        // exists: "plan" (retired booking-plan picker) resumes at KYC, the next
+        // step after OTP; others (e.g. Razorpay's "payment") aren't restored.
+        const savedStep = (s.step as string) === "plan" ? "kyc" : s.step;
+        if (savedStep && STEPS.includes(savedStep)) setStep(savedStep);
         hydratedRef.current = true;
         return;
       }
@@ -204,12 +201,12 @@ export default function ReserveCheckout() {
     try {
       sessionStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ step, pincodeInput, pincodeResult, form, consents, bookingId, plans, plan, kyc })
+        JSON.stringify({ step, pincodeInput, pincodeResult, form, consents, bookingId, fee, kyc })
       );
     } catch {
       /* storage unavailable — flow still works, just won't survive refresh */
     }
-  }, [step, pincodeInput, pincodeResult, form, consents, bookingId, plans, plan, kyc]);
+  }, [step, pincodeInput, pincodeResult, form, consents, bookingId, fee, kyc]);
 
   const clearProgress = useCallback(() => {
     try {
@@ -381,12 +378,11 @@ export default function ReserveCheckout() {
 
   // sendOtp reuses the same lead while it's pre-verification, so the id only
   // changes when this is genuinely a different lead (new email/pincode, or
-  // the old one was cancelled/refunded). A plan or Aadhaar images picked for
+  // the old one was cancelled/refunded). KYC and Aadhaar images entered for
   // the old lead don't apply to the new one — the images live on the old
-  // lead server-side — so drop them instead of restoring stale choices.
+  // lead server-side — so drop them instead of restoring stale details.
   function adoptBookingId(newBookingId: string) {
     if (newBookingId !== bookingId) {
-      setPlan(null);
       setKyc(EMPTY_KYC);
     }
     setBookingId(newBookingId);
@@ -452,8 +448,8 @@ export default function ReserveCheckout() {
     setOtpError("");
     try {
       const { plans: livePlans } = await distributorApi.verifyOtp(bookingId, otpInput);
-      if (livePlans) setPlans(livePlans);
-      setStep("plan");
+      if (livePlans?.full) setFee(livePlans.full);
+      setStep("kyc");
     } catch (err) {
       setOtpError(err instanceof ApiError ? err.message : "Invalid OTP. Please try again.");
     } finally {
@@ -461,13 +457,7 @@ export default function ReserveCheckout() {
     }
   }
 
-  /* ---------------- plan + kyc ---------------- */
-
-  function handleChoosePlan() {
-    if (!plan) return;
-    setUtrError("");
-    setStep(plan === "full" ? "kyc" : "qr");
-  }
+  /* ---------------- kyc ---------------- */
 
   function handleKycContinue() {
     const error = kycError(kyc);
@@ -482,8 +472,7 @@ export default function ReserveCheckout() {
     setUtrLoading(true);
     setUtrError("");
     try {
-      if (!plan) return;
-      await distributorApi.submitUtr(bookingId, utrInput, plan, {
+      await distributorApi.submitUtr(bookingId, utrInput, {
         panCard: kyc.panCard,
         aadhaarAddress: kyc.aadhaarAddress,
         shopName: kyc.shopName,
@@ -499,7 +488,7 @@ export default function ReserveCheckout() {
           district: pincodeResult?.district,
           state: pincodeResult?.state,
           bookingId,
-          plan,
+          plan: "full",
         })
       );
       clearProgress();
@@ -515,15 +504,7 @@ export default function ReserveCheckout() {
 
   const railStep = RAIL_STEP[step];
   const territorySelected = Boolean(pincodeResult?.available);
-  const detailsLocked = step === "plan" || step === "kyc" || step === "qr";
-  // Sidebar + QR show the selected plan; before a choice, the booking plan
-  // (the smaller "due today") is what's displayed.
-  // Only after OTP does the customer actually pick a plan; before that (incl.
-  // going back to edit details) the sidebar shows both options instead of a
-  // plan remembered from an earlier pass.
-  const planChosen = plan !== null && (step === "plan" || step === "kyc" || step === "qr");
-  const activePlan = plans[planChosen ? plan : "booking"];
-  const fullSavings = plans.booking.total - plans.full.total;
+  const detailsLocked = step === "kyc" || step === "qr";
 
   return (
     <div ref={rootRef} className="flex min-h-screen flex-col bg-surface">
@@ -580,7 +561,7 @@ export default function ReserveCheckout() {
                   {summaryOpen ? "Hide" : "Show"} order summary
                 </span>
                 <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-ink">
-                  {planChosen ? formatRupees(activePlan.totalAmount, true) : `From ${formatRupees(plans.booking.totalAmount)}`}
+                  {formatRupees(fee.totalAmount, true)}
                   <ChevronDown
                     size={15}
                     className={`text-ink/40 transition-transform duration-300 ${summaryOpen ? "rotate-180" : ""}`}
@@ -625,74 +606,26 @@ export default function ReserveCheckout() {
                     )}
                   </AnimatePresence>
 
-                  {planChosen ? (
-                    <>
-                      {/* Chosen plan: price breakdown */}
-                      <div className="mt-5 border-t border-border pt-4 text-[13px]">
-                        <div className="flex items-center justify-between py-1 text-ink/60">
-                          <span>{plan === "full" ? "Distributor fee (full payment)" : "PIN code booking fee"}</span>
-                          <span className="font-mono">{formatRupees(activePlan.baseAmount, true)}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 text-ink/60">
-                          <span>GST (18%)</span>
-                          <span className="font-mono">{formatRupees(activePlan.gstAmount, true)}</span>
-                        </div>
-                        <div className="mt-2 flex items-center justify-between border-t border-border pt-3">
-                          <span className="text-[14px] font-semibold text-ink">Total due today</span>
-                          <span className="font-mono text-[15px] font-semibold text-ink">
-                            {formatRupees(activePlan.totalAmount, true)}
-                          </span>
-                        </div>
-                      </div>
-                      <p className="mt-3 text-[11.5px] leading-relaxed text-ink/40">
-                        {plan === "full"
-                          ? "One payment — nothing more to pay later."
-                          : `The remaining ${formatRupees(
-                              plans.booking.finalAmount ?? plans.booking.total - plans.booking.totalAmount
-                            )} is paid later, during onboarding (${formatRupees(plans.booking.total)} in total).`}
-                      </p>
-                    </>
-                  ) : (
-                    /* No plan yet: compare the two ways to pay */
-                    <div className="mt-5 border-t border-border pt-4">
-                      <p className="text-[10.5px] font-medium uppercase tracking-wider text-ink/35">
-                        Two ways to pay
-                      </p>
-                      <div className="mt-3 space-y-2.5">
-                        <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[13.5px] font-semibold text-ink">Pay in full</span>
-                            <span className="font-mono text-[14px] font-semibold text-ink">
-                              {formatRupees(plans.full.total)}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-[12px] leading-relaxed text-ink/55">
-                            One payment, activated on approval.{" "}
-                            <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                              Save {formatRupees(fullSavings)}
-                            </span>
-                          </p>
-                        </div>
-                        <div className="rounded-lg border border-border px-3.5 py-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[13.5px] font-semibold text-ink">Reserve now</span>
-                            <span className="font-mono text-[14px] font-semibold text-ink">
-                              {formatRupees(plans.booking.totalAmount)}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-[12px] leading-relaxed text-ink/55">
-                            {formatRupees(
-                              plans.booking.finalAmount ?? plans.booking.total - plans.booking.totalAmount
-                            )}{" "}
-                            later during onboarding · {formatRupees(plans.booking.total)} total
-                          </p>
-                        </div>
-                      </div>
-                      <p className="mt-3 text-[11.5px] leading-relaxed text-ink/40">
-                        You&apos;ll choose after verifying your email. All prices include 18% GST.
-                      </p>
+                  {/* One-time registration fee */}
+                  <div className="mt-5 border-t border-border pt-4 text-[13px]">
+                    <div className="flex items-center justify-between py-1 text-ink/60">
+                      <span>Distributor registration fee</span>
+                      <span className="font-mono">{formatRupees(fee.baseAmount, true)}</span>
                     </div>
-                  )}
+                    <div className="flex items-center justify-between py-1 text-ink/60">
+                      <span>GST (18%)</span>
+                      <span className="font-mono">{formatRupees(fee.gstAmount, true)}</span>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between border-t border-border pt-3">
+                      <span className="text-[14px] font-semibold text-ink">Total (one-time)</span>
+                      <span className="font-mono text-[15px] font-semibold text-ink">
+                        {formatRupees(fee.totalAmount, true)}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-[11.5px] leading-relaxed text-ink/40">
+                    One payment — nothing more to pay later.
+                  </p>
 
                   {/* What the distributor gets — claims mirror the /become-distributor
                       page (DistributorAbout / DistributorHero); no specific commission
@@ -706,12 +639,12 @@ export default function ReserveCheckout() {
                       An exclusive territory — one distributor per PIN code
                     </li>
                     <li className="flex items-start gap-2.5 text-[12.5px] text-ink/55">
-                      <TrendingUp size={14} className="mt-0.5 shrink-0 text-ink/35" />
-                      Recurring commission on every transaction your merchants make
+                      <Layers size={14} className="mt-0.5 shrink-0 text-ink/35" />
+                      Customers and merchants joining from your PIN code are mapped to you automatically
                     </li>
                     <li className="flex items-start gap-2.5 text-[12.5px] text-ink/55">
-                      <Layers size={14} className="mt-0.5 shrink-0 text-ink/35" />
-                      More income as you onboard more merchants across Cashlo services
+                      <TrendingUp size={14} className="mt-0.5 shrink-0 text-ink/35" />
+                      Commission on their eligible transactions — recharge, bills, travel, loans and more
                     </li>
                     <li className="flex items-start gap-2.5 text-[12.5px] text-ink/55">
                       <ShieldCheck size={14} className="mt-0.5 shrink-0 text-ink/35" />
@@ -849,9 +782,8 @@ export default function ReserveCheckout() {
                               </div>
                             </div>
                             <p className="mt-3 text-[13px] leading-relaxed text-ink/60">
-                              Reserve it now before someone else books it — from{" "}
-                              {formatRupees(plans.booking.totalAmount)}, or {formatRupees(plans.full.total)} paid
-                              in full.
+                              Become the only Cashlo distributor for this PIN code before someone
+                              else does — one-time registration of {formatRupees(fee.totalAmount)}.
                             </p>
                             <button onClick={() => setStep("form")} className={primaryBtnClass + " mt-4"}>
                               Reserve this PIN code
@@ -942,6 +874,18 @@ export default function ReserveCheckout() {
                               <p className="mt-1.5 text-[13px] text-ink/60">
                                 Try again in a few minutes, or choose a nearby PIN code.
                               </p>
+                              {/* The reservation may be the visitor's own — a payment they
+                                  submitted and are waiting on. This page can't tell who's
+                                  asking, so point them at the lookup that can. */}
+                              <p className="mt-3 text-[13px] text-ink/60">
+                                Already paid for this PIN code?{" "}
+                                <Link
+                                  href={`/become-distributor/complete-payment?pincode=${pincodeResult.pincode}`}
+                                  className="font-medium text-ink underline underline-offset-2 hover:text-ink/70"
+                                >
+                                  Check your payment status
+                                </Link>
+                              </p>
                               <button onClick={resetToPincodeStep} className={secondaryBtnClass + " mt-4"}>
                                 Try another PIN code
                               </button>
@@ -1026,12 +970,10 @@ export default function ReserveCheckout() {
                       </div>
 
                       <div className="mt-6 rounded-lg border border-border bg-surface/60 px-4 py-3.5 text-[12.5px] leading-relaxed text-ink/60">
-                        <span className="font-medium text-ink">Two ways to pay.</span> After
-                        verification, reserve this PIN code for{" "}
-                        <span className="font-medium text-ink">{formatRupees(plans.booking.totalAmount)}</span>{" "}
-                        and pay the rest during onboarding, or pay{" "}
-                        <span className="font-medium text-ink">{formatRupees(plans.full.total)}</span> once and
-                        save {formatRupees(fullSavings)}.
+                        <span className="font-medium text-ink">One-time registration.</span> After verifying
+                        your email you&apos;ll add your KYC details and pay{" "}
+                        <span className="font-medium text-ink">{formatRupees(fee.totalAmount)}</span> (incl.
+                        GST) by UPI — nothing more to pay later.
                       </div>
 
                       <div className="mt-6 space-y-1">
@@ -1139,90 +1081,8 @@ export default function ReserveCheckout() {
                     </motion.form>
                   )}
 
-                  {step === "plan" && (
-                    <motion.div key="plan" {...stepMotion}>
-                      <div className="mb-6">
-                        <p className="text-[15px] font-semibold text-ink">Choose how to pay</p>
-                        <p className="mt-1 text-[13px] text-ink/50">
-                          Both options reserve PIN {pincodeResult?.pincode} exclusively for you.
-                        </p>
-                      </div>
-
-                      <div className="space-y-3" role="radiogroup" aria-label="Payment plan">
-                        {(
-                          [
-                            {
-                              key: "full",
-                              title: `Pay in full — ${formatRupees(plans.full.total)}`,
-                              badge: `Save ${formatRupees(fullSavings)}`,
-                              detail:
-                                "One payment, nothing due later. Add your KYC details now and your PIN code is activated once we verify the payment.",
-                            },
-                            {
-                              key: "booking",
-                              title: `Reserve now — ${formatRupees(plans.booking.totalAmount)}`,
-                              badge: null,
-                              detail: `Pay ${formatRupees(
-                                plans.booking.finalAmount ?? plans.booking.total - plans.booking.totalAmount
-                              )} later during onboarding (${formatRupees(plans.booking.total)} in total).`,
-                            },
-                          ] as const
-                        ).map((option) => {
-                          const selected = plan === option.key;
-                          return (
-                            <button
-                              key={option.key}
-                              type="button"
-                              role="radio"
-                              aria-checked={selected}
-                              aria-label={option.title}
-                              onClick={() => setPlan(option.key)}
-                              className={`w-full rounded-xl border px-4 py-4 text-left transition-all duration-200 ${
-                                selected
-                                  ? "border-ink bg-surface ring-[3px] ring-ink/10"
-                                  : "border-border hover:border-ink/25"
-                              }`}
-                            >
-                              <span className="flex items-start gap-3">
-                                <span
-                                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                                    selected ? "border-ink" : "border-ink/30"
-                                  }`}
-                                >
-                                  {selected && <span className="h-2 w-2 rounded-full bg-ink" />}
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="flex flex-wrap items-center gap-2">
-                                    <span className="text-[14.5px] font-semibold text-ink">{option.title}</span>
-                                    {option.badge && (
-                                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                        {option.badge}
-                                      </span>
-                                    )}
-                                  </span>
-                                  <span className="mt-1 block text-[12.5px] leading-relaxed text-ink/55">
-                                    {option.detail}
-                                  </span>
-                                </span>
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <SubmitButton onClick={handleChoosePlan} disabled={!plan} className="mt-6">
-                        Continue
-                      </SubmitButton>
-                    </motion.div>
-                  )}
-
                   {step === "kyc" && (
                     <motion.div key="kyc" {...stepMotion}>
-                      <button type="button" onClick={() => setStep("plan")} className={backLinkClass}>
-                        <ArrowLeft size={13} />
-                        Change plan
-                      </button>
-
                       <div className="mb-2 flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink/5">
                           <User size={16} strokeWidth={2} className="text-ink" />
@@ -1249,7 +1109,7 @@ export default function ReserveCheckout() {
                       </AnimatePresence>
 
                       <SubmitButton onClick={handleKycContinue} className="mt-6">
-                        Proceed to pay {formatRupees(plans.full.total)}
+                        Proceed to pay {formatRupees(fee.totalAmount)}
                       </SubmitButton>
                     </motion.div>
                   )}
@@ -1258,11 +1118,11 @@ export default function ReserveCheckout() {
                     <motion.form key="qr" {...stepMotion} onSubmit={handleSubmitUtr}>
                       <button
                         type="button"
-                        onClick={() => setStep(plan === "full" ? "kyc" : "plan")}
+                        onClick={() => setStep("kyc")}
                         className={backLinkClass}
                       >
                         <ArrowLeft size={13} />
-                        {plan === "full" ? "Edit details" : "Change plan"}
+                        Edit details
                       </button>
 
                       <div className="text-center">
@@ -1270,24 +1130,20 @@ export default function ReserveCheckout() {
                           <QrCode size={16} strokeWidth={2} className="text-ink" />
                         </span>
                         <p className="mt-3 text-[15px] font-semibold text-ink">
-                          Scan &amp; pay {formatRupees(activePlan.totalAmount)}
+                          Scan &amp; pay {formatRupees(fee.totalAmount)}
                         </p>
                         <p className="mt-1 text-[13px] text-ink/50">
-                          {plan === "full"
-                            ? "Scan with any UPI app to pay your distributor fee in full"
-                            : "Scan with any UPI app to complete your booking payment"}
+                          Scan with any UPI app to pay your one-time registration fee
                         </p>
 
                         <div className="mx-auto mt-6 w-52 overflow-hidden rounded-xl border border-border shadow-sm">
                           <div className="relative bg-white p-4">
                             <span className="absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-brand px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
-                              Pay {formatRupees(activePlan.totalAmount)}
+                              Pay {formatRupees(fee.totalAmount)}
                             </span>
                             <div className="mt-6 flex items-center justify-center">
                               <QRCodeSVG
-                                value={`upi://pay?pa=MAB.037215011487460@AXISBANK&pn=Cashlo&am=${activePlan.totalAmount / 100}&cu=INR&tn=${
-                                  plan === "full" ? "Cashlo Distributor Fee (Full)" : "Cashlo Distributor Booking Fee"
-                                }`}
+                                value={`upi://pay?pa=MAB.037215011487460@AXISBANK&pn=Cashlo&am=${fee.totalAmount / 100}&cu=INR&tn=Cashlo Distributor Registration Fee`}
                                 size={176}
                                 level="M"
                               />
@@ -1334,7 +1190,7 @@ export default function ReserveCheckout() {
 
                       <p className="mt-4 text-center text-[12px] text-ink/40">
                         Our team will verify your payment and{" "}
-                        {plan === "full" ? "activate your PIN code" : "confirm your reservation"} shortly.
+                        activate your PIN code shortly.
                         Keep your payment screenshot handy in case we need it.
                       </p>
                     </motion.form>

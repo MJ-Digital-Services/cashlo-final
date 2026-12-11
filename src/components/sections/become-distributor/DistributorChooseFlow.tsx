@@ -69,7 +69,8 @@ export default function DistributorChooseFlow() {
                 Book a New PIN Code
               </p>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/55">
-                For new distributors. Check availability and reserve your territory.
+                For new distributors. Check availability and register your
+                territory with a one-time ₹6,490 fee.
               </p>
               <span className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand">
                 Get started
@@ -91,8 +92,8 @@ export default function DistributorChooseFlow() {
                 Complete Payment for Existing PIN
               </p>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/55">
-                Already booked your PIN Code? Complete your pending payment and
-                activate it.
+                Already paid the ₹1,180 booking fee? Pay the remaining balance
+                to activate your PIN Code.
               </p>
               <span className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand">
                 Continue

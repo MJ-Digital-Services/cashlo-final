@@ -29,34 +29,33 @@ export type DistributorFormInput = {
   consents: Consents;
 };
 
-// Mirrors cashlo-backend's publicPlans() (src/config/distributorFees.js),
-// returned by verifyOtp. All amounts are paise, inclusive of GST.
-export type DistributorPlan = "booking" | "full";
-
-export type PlanPricing = {
+// The one-time distributor registration fee — mirrors cashlo-backend's
+// publicPlans().full (src/config/distributorFees.js), returned by verifyOtp.
+// All amounts are paise, inclusive of GST. (The old ₹1,180 + ₹5,900 booking
+// plan is closed to new distributors; existing bookers finish their ₹5,900
+// via CompletePaymentFlow, whose amounts come from the backend summary.)
+export type RegistrationFee = {
   baseAmount: number;
   gstAmount: number;
-  totalAmount: number; // what's paid now for this plan
-  total: number; // total distributor fee on this plan
-  finalAmount?: number; // booking plan only: the later ₹5,900
+  totalAmount: number;
+  total: number;
 };
 
-export type DistributorPlans = Record<DistributorPlan, PlanPricing>;
-
-// Shown before OTP verification, when the live plans from verifyOtp aren't
-// loaded yet (and for sessions restored from before they were). Must match
-// the backend's DISTRIBUTOR_PLANS — the backend's values win once loaded,
-// and are what's actually charged.
-export const DEFAULT_PLANS: DistributorPlans = {
-  booking: { baseAmount: 100000, gstAmount: 18000, totalAmount: 118000, total: 708000, finalAmount: 590000 },
-  full: { baseAmount: 550000, gstAmount: 99000, totalAmount: 649000, total: 649000 },
+// Shown before OTP verification, when the live fee from verifyOtp isn't
+// loaded yet. Must match the backend's DISTRIBUTOR_PLANS.full — the backend's
+// value wins once loaded, and is what's actually charged.
+export const DEFAULT_REGISTRATION_FEE: RegistrationFee = {
+  baseAmount: 550000,
+  gstAmount: 99000,
+  totalAmount: 649000,
+  total: 649000,
 };
 
 export function formatRupees(paise: number, decimals = false) {
   return `₹${(paise / 100).toLocaleString("en-IN", decimals ? { minimumFractionDigits: 2 } : undefined)}`;
 }
 
-export type FullPlanKyc = {
+export type KycDetails = {
   panCard: string;
   aadhaarAddress: string;
   shopName: string;
@@ -76,7 +75,9 @@ export type ExistingBookingLookup = {
   name: string;
   maskedMobile: string;
   maskedEmail: string;
-  status: "paid" | "activated";
+  // lock_acquired = first payment submitted, under review (nothing to pay yet)
+  status: "lock_acquired" | "paid" | "activated";
+  underReviewSince?: string | null;
 };
 
 export type ExistingBookingSummary = {
@@ -149,15 +150,16 @@ export const distributorApi = {
     post<{ bookingId: string }>("/distributor/send-otp", input),
 
   verifyOtp: (bookingId: string, otp: string) =>
-    post<{ bookingId: string; plans: DistributorPlans }>("/distributor/verify-otp", { bookingId, otp }),
+    post<{ bookingId: string; plans: { full: RegistrationFee } }>("/distributor/verify-otp", { bookingId, otp }),
 
-  // kyc is required (and only sent) for the full plan.
-  submitUtr: (bookingId: string, utr: string, plan: DistributorPlan, kyc?: FullPlanKyc) =>
-    post<{ bookingId: string; plan: DistributorPlan; status: string }>("/distributor/submit-utr", {
+  // Always the one-time 'full' registration (KYC required); the backend
+  // refuses the retired 'booking' plan for new distributors.
+  submitUtr: (bookingId: string, utr: string, kyc: KycDetails) =>
+    post<{ bookingId: string; status: string }>("/distributor/submit-utr", {
       bookingId,
       utr,
-      plan,
-      ...(plan === "full" ? kyc : {}),
+      plan: "full",
+      ...kyc,
     }),
 
   findExistingBooking: (pincode: string) =>

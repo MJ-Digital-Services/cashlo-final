@@ -49,6 +49,9 @@ export default function CompletePaymentFlow() {
   const [pincodeInput, setPincodeInput] = useState("");
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState("");
+  // Not an error: the PIN has a payment under review (the customer may have
+  // closed the tab after submitting their UTR) — tell them it's being checked.
+  const [lookupInfo, setLookupInfo] = useState<{ pincode: string; name: string; since?: string | null } | null>(null);
   const [booking, setBooking] = useState<ExistingBookingLookup | null>(null);
 
   async function handleLookup(e: FormEvent) {
@@ -59,8 +62,14 @@ export default function CompletePaymentFlow() {
     }
     setLookupLoading(true);
     setLookupError("");
+    setLookupInfo(null);
     try {
       const result = await distributorApi.findExistingBooking(pincodeInput);
+      if (result.status === "lock_acquired") {
+        setLookupInfo({ pincode: result.pincode, name: result.name, since: result.underReviewSince });
+        setLookupLoading(false);
+        return;
+      }
       if (result.status === "activated") {
         setLookupError("This PIN Code is already fully activated — no payment is pending.");
         setLookupLoading(false);
@@ -186,6 +195,11 @@ export default function CompletePaymentFlow() {
         // "done" is a one-time confirmation screen, not a resumable state —
         // land back on summary/utr instead so nothing looks half-submitted.
         if (s.step && s.step !== "done") setStep(s.step);
+      } else {
+        // Fresh visit: support ?pincode=743372 links (e.g. from the reserve
+        // page's "being reserved" notice) by pre-filling the lookup.
+        const pin = new URLSearchParams(window.location.search).get("pincode");
+        if (pin && /^\d{6}$/.test(pin)) setPincodeInput(pin);
       }
     } catch {
       /* corrupted state — start fresh */
@@ -296,6 +310,33 @@ export default function CompletePaymentFlow() {
                       >
                         {lookupError}
                       </motion.p>
+                    )}
+                  </AnimatePresence>
+
+                  <AnimatePresence>
+                    {lookupInfo && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="mt-4 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-3.5 dark:border-amber-900/50 dark:bg-amber-950/30"
+                      >
+                        <p className="text-[13.5px] font-semibold text-amber-900 dark:text-amber-200">
+                          Your payment is being verified
+                        </p>
+                        <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
+                          We received a payment reference for PIN {lookupInfo.pincode} ({lookupInfo.name})
+                          {lookupInfo.since
+                            ? ` on ${new Date(lookupInfo.since).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+                            : ""}
+                          . Our team is checking it — you&apos;ll get an email once it&apos;s approved. There&apos;s
+                          nothing more to pay right now. Questions? Email{" "}
+                          <a href="mailto:support@cashlo.app" className="font-medium text-ink/75 hover:text-ink">
+                            support@cashlo.app
+                          </a>
+                          .
+                        </p>
+                      </motion.div>
                     )}
                   </AnimatePresence>
 

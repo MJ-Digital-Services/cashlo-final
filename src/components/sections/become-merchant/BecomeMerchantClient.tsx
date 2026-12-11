@@ -1,10 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { ToastProvider } from '@/components/sections/become-merchant/shared/Toast';
 import Hero from '@/components/sections/become-merchant/Hero';
 import QuickActions from '@/components/sections/become-merchant/QuickActions';
-import LeadSection from '@/components/sections/become-merchant/LeadSection';
 import WhyJoin from '@/components/sections/become-merchant/WhyJoin';
 import EarningsCalculator from '@/components/sections/become-merchant/EarningsCalculator';
 import Benefits from '@/components/sections/become-merchant/Benefits';
@@ -15,40 +13,34 @@ import WhyMerchantsLove from '@/components/sections/become-merchant/WhyMerchants
 import Testimonials from '@/components/sections/become-merchant/Testimonials';
 import Faq from '@/components/sections/become-merchant/Faq';
 import FinalCta from '@/components/sections/become-merchant/FinalCta';
-import RegistrationForm from '@/components/sections/become-merchant/RegistrationForm';
 import StickyMobileCta from '@/components/sections/become-merchant/StickyMobileCta';
-import LeadModal from '@/components/sections/become-merchant/LeadModal';
+import { CASHLO_PLAY_STORE_URL } from '@/lib/appLinks';
 
+// Merchants sign up inside the Cashlo app, so every "Become a merchant" CTA
+// goes straight to the Play Store (client decision, 2026-12-11). The old
+// on-page lead/registration forms and their modal were removed — they posted
+// to an /api/leads route that never existed, so no submission ever landed.
 export default function BecomeMerchantClient() {
-  const [modal, setModal] = React.useState<'sales' | 'distributor' | null>(null);
-
-  const scrollToRegister = React.useCallback(() => {
-    document.getElementById('register')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const openPlayStore = React.useCallback(() => {
+    window.open(CASHLO_PLAY_STORE_URL, '_blank', 'noopener,noreferrer');
   }, []);
-  const openSales = React.useCallback(() => setModal('sales'), []);
-  const openDistributor = React.useCallback(() => setModal('distributor'), []);
 
   return (
-    <ToastProvider>
-      <main className="relative bg-white pb-24 lg:pb-0 dark:bg-[#0B1020]">
-        <Hero onBecomeMerchant={scrollToRegister} />
-        <QuickActions onContactSales={openSales} onContactDistributor={openDistributor} />
-        <LeadSection />
-        <WhyJoin onBecomeMerchant={scrollToRegister} />
-        <EarningsCalculator onBecomeMerchant={scrollToRegister} />
-        <Benefits />
-        <WhoCanJoin />
-        <HowItWorks />
-        <DashboardShowcase />
-        <WhyMerchantsLove onBecomeMerchant={scrollToRegister} />
-        <Testimonials />
-        <Faq />
-        <FinalCta onContactSales={openSales} />
-        <RegistrationForm />
+    <main className="relative bg-white pb-24 lg:pb-0 dark:bg-[#0B1020]">
+      <Hero />
+      <QuickActions />
+      <WhyJoin onBecomeMerchant={openPlayStore} />
+      <EarningsCalculator onBecomeMerchant={openPlayStore} />
+      <Benefits />
+      <WhoCanJoin />
+      <HowItWorks />
+      <DashboardShowcase />
+      <WhyMerchantsLove onBecomeMerchant={openPlayStore} />
+      <Testimonials />
+      <Faq />
+      <FinalCta />
 
-        <StickyMobileCta onBecomeMerchant={scrollToRegister} />
-        <LeadModal open={modal !== null} kind={modal ?? 'sales'} onClose={() => setModal(null)} />
-      </main>
-    </ToastProvider>
+      <StickyMobileCta />
+    </main>
   );
 }

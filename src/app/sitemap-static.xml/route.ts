@@ -2,7 +2,7 @@ import { buildUrlsetXml, getSiteUrl, xmlResponse, type SitemapUrlEntry } from "@
 
 // Static marketing/content routes worth indexing. Deliberately excludes
 // mid-flow / transactional pages (become-distributor's reserve/choose/
-// complete-payment/pending/thanks steps, become-merchant/success) — those
+// complete-payment/pending steps) — those
 // aren't destinations anyone should land on from search, they're steps in
 // an active session.
 const STATIC_ROUTES: { path: string; priority: number; changeFrequency: SitemapUrlEntry["changeFrequency"] }[] = [
@@ -14,6 +14,7 @@ const STATIC_ROUTES: { path: string; priority: number; changeFrequency: SitemapU
   { path: "/services/itr-filing", priority: 0.6, changeFrequency: "monthly" },
   { path: "/services/recharge-bills", priority: 0.6, changeFrequency: "monthly" },
   { path: "/become-merchant", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/become-customer", priority: 0.8, changeFrequency: "weekly" },
   { path: "/become-distributor", priority: 0.8, changeFrequency: "weekly" },
   { path: "/upi-cashpoint", priority: 0.6, changeFrequency: "monthly" },
   { path: "/quickkhata", priority: 0.6, changeFrequency: "monthly" },
