@@ -187,10 +187,30 @@ export default function Footer() {
               Contact
             </h3>
             <ul className="mt-5 space-y-2.5 text-sm text-ink/60">
-              <li>support@cashlo.app</li>
-              <li>sales@cashlo.app</li>
-              <li>+91-9220448607</li>
-            </ul>
+  <li>
+    <a href="mailto:support@cashlo.app" className="hover:text-ink transition-colors">
+      support@cashlo.app
+    </a>
+  </li>
+
+  <li>
+    <a  href="tel:+919220448607" rel="noopener noreferrer" className="hover:text-ink transition-colors">
+      +91-9220448607
+    </a>
+  </li>
+
+  <li>
+    <a href="mailto:sales@cashlo.app" className="hover:text-ink transition-colors">
+      sales@cashlo.app
+    </a>
+  </li>
+
+  <li>
+    <a href="tel:+911204053347" className="hover:text-ink transition-colors">
+      +91-1204053347
+    </a>
+  </li>
+</ul>
           </div>
         </div>
 
