@@ -3,6 +3,10 @@ import Image from "next/image";
 import Container from "@/components/ui/Container";
 import FooterAssociations from "@/components/footer/FooterAssociations";
 
+// Company's CIN (Corporate Identification Number), shown under the company
+// name in the footer. The line stays hidden while this is empty.
+const COMPANY_CIN = "U74999DL2018PTC336180"; // TODO: placeholder — replace with the real CIN
+
 const quickLinks = [
   { label: "Home", href: "/" },
   { label: "About Us", href: "/about" },
@@ -83,8 +87,13 @@ export default function Footer() {
               className="hidden h-9 w-auto object-contain dark:block"
             />
             <p className="mt-2 text-base font-bold text-ink/80">
-              MJ Digital Services
+              MJ DIGITAL SERVICES PVT. LTD.
             </p>
+            {COMPANY_CIN && (
+              <p className="mt-1 text-xs font-medium tracking-wide text-ink/60">
+                CIN: {COMPANY_CIN}
+              </p>
+            )}
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink/60">
               India&apos;s trusted UPI CashPoint network — helping local
               merchants turn their shops into cash points for Tier 2 &amp; Tier 3
@@ -216,7 +225,7 @@ export default function Footer() {
 
         <div className="border-t border-border py-6">
           <p className="text-xs leading-relaxed text-ink/45">
-            Copyright © {new Date().getFullYear()} MJ Digital Services. All rights reserved.
+            Copyright © {new Date().getFullYear()} MJ DIGITAL SERVICES PVT. LTD. All rights reserved.
             Transaction availability, limits and eligibility are subject to
             banking partner policies and applicable regulations.
           </p>
