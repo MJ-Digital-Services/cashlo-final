@@ -201,10 +201,17 @@ to "go completely": every merchant/customer CTA now goes straight to the
 Play Store and the distributor hero's secondary CTA jumps to `#earnings`.
 All of those components, `shared/LeadSuccess.tsx`, `shared/submitLead.ts`
 and `/become-merchant/success` were deleted; `NEXT_PUBLIC_LEADS_ENDPOINT`
-is now unused (safe to remove from Vercel). If a lead form ever comes back,
+is now used only by the contact form (below). If a lead form ever comes back,
 the FormSubmit setup is in git history (commit `98a7dc7`) — FormSubmit
 needs a one-time activation click and can answer HTTP 200 with
 `success: "false"`, so check the body.
+
+## Contact form (`/contact`, 2026-12-19)
+
+`ContactSection` emails messages to harender@cashlo.app via FormSubmit
+(`src/lib/submitLead.ts`; `NEXT_PUBLIC_LEADS_ENDPOINT` overrides the
+endpoint). Before this it was a fake submit that showed "Thanks!" and sent
+nothing. Any future contact form should use `submitLead` too.
 
 ## SEO & schema.org infrastructure (2026-09-22)
 

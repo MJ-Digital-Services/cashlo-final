@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Mail, Phone, MapPin } from "lucide-react";
 import Container from "@/components/ui/Container";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { submitLead } from "@/lib/submitLead";
 
 const contactDetails = [
   { icon: Phone, label: "Phone", value: "+91 92204 48607" },
@@ -49,7 +50,7 @@ function FacebookIcon(props: React.SVGProps<SVGSVGElement>) {
     { icon: YoutubeIcon, href: "#", label: "YouTube" },
   ];
 
-type Status = "idle" | "submitting" | "sent";
+type Status = "idle" | "submitting" | "sent" | "error";
 
 export default function ContactSection() {
   const scope = useScrollReveal();
@@ -68,21 +69,31 @@ export default function ContactSection() {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const honey = String(new FormData(e.currentTarget).get("_honey") ?? "");
     setStatus("submitting");
 
-    // TODO: wire this up once the Cashlo backend contact API exists.
-    // Example once ready:
-    // await fetch("/api/contact", {
-    //   method: "POST",
-    //   headers: { "Content-Type": "application/json" },
-    //   body: JSON.stringify(form),
-    // });
-
-    await new Promise((r) => setTimeout(r, 800)); // fake latency for now
-    setStatus("sent");
-    setForm({ name: "", email: "", phone: "", subject: "", message: "" });
+    try {
+      await submitLead({
+        subject: `Cashlo contact form: ${form.subject.trim()}`,
+        fields: {
+          Name: form.name,
+          Phone: form.phone,
+          Email: form.email,
+          Subject: form.subject,
+          Message: form.message,
+        },
+        replyTo: form.email,
+        honey,
+      });
+      setStatus("sent");
+      setForm({ name: "", email: "", phone: "", subject: "", message: "" });
+    } catch (err) {
+      console.error("Contact form submission failed:", err);
+      // Keep what they typed so they can retry.
+      setStatus("error");
+    }
   }
 
   return (
@@ -135,6 +146,8 @@ export default function ContactSection() {
             onSubmit={handleSubmit}
             className="rounded-2xl border border-border bg-card p-6 sm:p-8"
           >
+            {/* Honeypot: hidden from people, filled in by bots. */}
+            <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="sm:col-span-1">
                 <label htmlFor="name" className="text-sm font-medium text-ink">
@@ -219,8 +232,14 @@ export default function ContactSection() {
             </button>
 
             {status === "sent" && (
-              <p className="mt-3 text-center text-sm text-brand">
+              <p role="status" className="mt-3 text-center text-sm text-brand">
                 Thanks! We&apos;ll get back to you shortly.
+              </p>
+            )}
+            {status === "error" && (
+              <p role="alert" className="mt-3 text-center text-sm text-red-600 dark:text-red-400">
+                Sorry, your message couldn&apos;t be sent. Please try again or email{" "}
+                <a href="mailto:support@cashlo.app" className="underline">support@cashlo.app</a>.
               </p>
             )}
           </form>
