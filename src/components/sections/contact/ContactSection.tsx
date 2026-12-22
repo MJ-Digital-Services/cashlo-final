@@ -44,10 +44,10 @@ function FacebookIcon(props: React.SVGProps<SVGSVGElement>) {
   }
 
   const socials = [
-    { icon: FacebookIcon, href: "#", label: "Facebook" },
-    { icon: InstagramIcon, href: "#", label: "Instagram" },
-    { icon: LinkedinIcon, href: "#", label: "LinkedIn" },
-    { icon: YoutubeIcon, href: "#", label: "YouTube" },
+    { icon: FacebookIcon, href: "https://www.facebook.com/profile.php?id=61588780590216&mibextid=wwXIfr&rdid=Vhwo9ae9N7OphpZJ&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1SopJkAMwQ%2F%3Fmibextid%3DwwXIfr#", label: "Facebook" },
+    { icon: InstagramIcon, href: "https://www.instagram.com/cashlo.app/", label: "Instagram" },
+    { icon: LinkedinIcon, href: "https://www.linkedin.com/company/cashlo/about/", label: "LinkedIn" },
+    { icon: YoutubeIcon, href: "https://www.youtube.com/channel/UCtcQPV_m-LALWU-hjexpO5g", label: "YouTube" },
   ];
 
 type Status = "idle" | "submitting" | "sent" | "error";
@@ -131,6 +131,8 @@ export default function ContactSection() {
               <a
                 key={s.label}
                 href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label={s.label}
                 className="grid h-10 w-10 place-items-center rounded-full border border-border text-ink/60 transition-colors hover:border-brand hover:text-brand"
               >
